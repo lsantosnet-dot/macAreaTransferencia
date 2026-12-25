@@ -80,3 +80,25 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(Shortcut(keyCode: 9, modifiers: Shortcut.shift, keyLabel: "V").isValid)
     }
 }
+
+final class ScreenshotTests: XCTestCase {
+    func testSelectionRectWorksInAnyDirectionAndStaysOnScreen() {
+        let bounds = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let rect = ScreenshotGeometry.rect(from: CGPoint(x: 120, y: 80), to: CGPoint(x: 20, y: 10), in: bounds)
+        XCTAssertEqual(rect, CGRect(x: 20, y: 10, width: 80, height: 70))
+    }
+
+    func testArrowHeadIsBehindTheTip() {
+        let (left, right) = ScreenshotGeometry.arrowHead(from: .zero, to: CGPoint(x: 100, y: 0), length: 10)
+        XCTAssertLessThan(left.x, 100)
+        XCTAssertEqual(left.x, right.x, accuracy: 0.001)
+        XCTAssertEqual(left.y, -right.y, accuracy: 0.001)
+    }
+
+    func testShapesKeepOnlyTheEndPoints() {
+        var line = Annotation(tool: .line, color: .red, width: 2, points: [.zero])
+        line.drag(to: CGPoint(x: 1, y: 1))
+        line.drag(to: CGPoint(x: 2, y: 2))
+        XCTAssertEqual(line.points, [.zero, CGPoint(x: 2, y: 2)])
+    }
+}

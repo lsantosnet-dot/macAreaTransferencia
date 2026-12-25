@@ -24,6 +24,7 @@ struct PanelView: View {
     @Bindable var state: PanelState
     let perform: (ClipItem, PasteMode) -> Void
     let togglePreview: () -> Void
+    let capture: () -> Void
     let openSettings: () -> Void
     let close: () -> Void
 
@@ -112,6 +113,7 @@ struct PanelView: View {
                 .textFieldStyle(.roundedBorder)
                 .font(.title3)
                 .focused($searchFocused)
+            iconButton("camera.viewfinder", help: "Capturar tela", action: capture)
             iconButton(
                 model.settings.showPreview ? "sidebar.right" : "rectangle.split.2x1",
                 help: "Alternar pré-visualização (⌘Y)",

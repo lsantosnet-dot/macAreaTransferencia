@@ -7,9 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var panel: PanelController = {
         let controller = PanelController(model: model)
         controller.onOpenSettings = { [weak self] in self?.openSettings() }
+        controller.onCapture = { [weak self] in self?.captureScreen() }
         return controller
     }()
     private let hotKey = HotKeyManager()
+    private let screenshot = ScreenshotController()
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
 
@@ -79,6 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showStatusMenu() {
         let menu = NSMenu()
         add(to: menu, "Abrir histórico", #selector(openPanel))
+        add(to: menu, "Capturar tela", #selector(captureScreen))
         add(to: menu, model.settings.isPaused ? "Retomar captura" : "Pausar captura", #selector(togglePause))
         add(to: menu, "Limpar histórico…", #selector(confirmClear))
         menu.addItem(.separator())
@@ -96,6 +99,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openPanel() {
         panel.show()
+    }
+
+    @objc private func captureScreen() {
+        panel.close()
+        screenshot.start()
     }
 
     @objc private func togglePause() {

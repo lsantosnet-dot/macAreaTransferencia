@@ -23,6 +23,25 @@ TEAM_ID=XXXXXXXXXX scripts/install.sh
 
 Pelo Xcode: abra `QuickClip.xcodeproj` e, em **Signing & Capabilities**, escolha o mesmo *Team* nos dois targets.
 
+## Capturar tela
+
+Clique no ícone do QuickClip e no botão de câmera (ou botão direito no ícone › **Capturar tela**).
+Arraste para marcar a área, anote e clique em **Copiar**. A captura também entra no histórico.
+Funciona na tela onde está o mouse.
+
+| Tecla | Ação |
+|---|---|
+| ⏎ ou ⌘C | Copiar |
+| ⌘Z | Desfazer |
+| ⌘S | Salvar em arquivo |
+| esc | Cancelar |
+
+Requer a permissão de **Gravação de Tela**. Se ela parar de funcionar após recompilar:
+
+```bash
+tccutil reset ScreenCapture com.lsantosnet.QuickClip
+```
+
 ## Checklist de permissões
 
 - [ ] **Extensões do Finder**: Ajustes do Sistema › Geral › Itens de Início e Extensões › Extensões (Finder) › ativar **QuickClip**.
@@ -103,6 +122,7 @@ QuickClip/              app (barra de menus)
   Core/                 histórico e persistência, sem AppKit (testado por Package.swift)
   Services/             monitor do clipboard, colagem, atalho global
   UI/                   painel flutuante, lista, pré-visualização, ajustes
+  Screenshot/           captura de tela e editor de anotações
 FinderSyncExtension/    item no botão direito do Finder
 Config/                 Info.plist e entitlements
 Tests/                  testes da lógica

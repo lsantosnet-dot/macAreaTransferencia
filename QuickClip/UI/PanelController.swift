@@ -49,6 +49,7 @@ final class PanelController {
     private var previousApp: NSRunningApplication?
     private var closedAt = Date.distantPast
     var onOpenSettings: (() -> Void)?
+    var onCapture: (() -> Void)?
 
     private static let compactWidth: CGFloat = 420
     private static let previewWidth: CGFloat = 700
@@ -61,6 +62,10 @@ final class PanelController {
             state: state,
             perform: { [weak self] item, mode in self?.perform(item, mode) },
             togglePreview: { [weak self] in self?.togglePreview() },
+            capture: { [weak self] in
+                self?.close()
+                self?.onCapture?()
+            },
             openSettings: { [weak self] in
                 self?.close()
                 self?.onOpenSettings?()
