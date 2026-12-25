@@ -33,6 +33,11 @@ final class AppModel {
         persist()
     }
 
+    func edit(_ id: ClipItem.ID, text: String) {
+        history.edit(id, text: text)
+        persist()
+    }
+
     func remove(_ item: ClipItem) {
         history.remove(item.id)
         persist()

@@ -7,6 +7,10 @@ import SwiftUI
 @Observable
 final class PanelState {
     var query = "" { didSet { selection = 0 } }
+    var filter: ClipKind? { didSet { selection = 0 } }
+    /// Item em edição e o rascunho. Sobrevivem ao fechamento do painel.
+    var editingID: ClipItem.ID?
+    var draft = ""
     var selection = 0
     var confirmingClear = false
     var session = 0
@@ -17,11 +21,23 @@ final class PanelState {
 
     func reset() {
         query = ""
+        filter = nil
         selection = 0
         confirmingClear = false
         needsAccessibility = !PasteService.hasAccessibility
         lastMouseLocation = NSEvent.mouseLocation
         session += 1
+    }
+
+    func startEditing(_ item: ClipItem) {
+        guard item.isEditable else { return }
+        draft = item.text
+        editingID = item.id
+    }
+
+    func stopEditing() {
+        editingID = nil
+        draft = ""
     }
 }
 
@@ -55,11 +71,13 @@ final class PanelController {
         hosting.sizingOptions = []
         panel.contentView = hosting
         panel.keyHandler = { [weak self] event in self?.handleKey(event) ?? false }
-        panel.onResignKey = { [weak self] in self?.close() }
+        panel.onResignKey = { [weak self] in self?.resignedKey() }
     }
 
     func toggle() {
-        if panel.isVisible {
+        if panel.isVisible, state.editingID != nil, !panel.isKeyWindow {
+            panel.makeKeyAndOrderFront(nil)
+        } else if panel.isVisible {
             close()
         } else if Date().timeIntervalSince(closedAt) > 0.25 {
             // O clique no ícone da barra fecha o painel antes de chegar aqui; não reabrir.
@@ -72,7 +90,8 @@ final class PanelController {
         if frontmost?.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             previousApp = frontmost
         }
-        state.reset()
+        // Uma edição não concluída é retomada.
+        if state.editingID == nil { state.reset() }
         panel.setFrame(initialFrame(), display: true)
         panel.makeKeyAndOrderFront(nil)
     }
@@ -81,6 +100,18 @@ final class PanelController {
         guard panel.isVisible else { return }
         closedAt = Date()
         panel.orderOut(nil)
+    }
+
+    /// Fecha ao clicar fora. Espera o botão do mouse soltar, para não sumir
+    /// no meio de um arraste, e fica aberto durante uma edição.
+    private func resignedKey() {
+        Task { @MainActor [weak self] in
+            while NSEvent.pressedMouseButtons != 0 {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            guard let self, !panel.isKeyWindow, state.editingID == nil else { return }
+            close()
+        }
     }
 
     private var width: CGFloat {
@@ -136,11 +167,29 @@ final class PanelController {
         // Não intercepta teclas durante a composição de acentos.
         if let editor = panel.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
 
-        let items = model.history.search(state.query)
-        let selected = items.indices.contains(state.selection) ? items[state.selection] : nil
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
 
+        // Na edição, só esc e ⌘⏎ são atalhos; o resto vai para o editor.
+        if let id = state.editingID {
+            switch event.keyCode {
+            case 53:
+                state.stopEditing()
+            case 36, 76:
+                guard flags == .command else { return false }
+                model.edit(id, text: state.draft)
+                state.stopEditing()
+            default:
+                return false
+            }
+            return true
+        }
+
+        let items = model.history.search(state.query, kind: state.filter)
+        let selected = items.indices.contains(state.selection) ? items[state.selection] : nil
+
         switch event.keyCode {
+        case 48: // tab / ⇧tab: troca o filtro
+            state.filter = TypeFilter.next(after: state.filter, backwards: flags.contains(.shift))
         case 53: // esc
             close()
         case 125: // seta para baixo
@@ -162,6 +211,8 @@ final class PanelController {
             switch event.charactersIgnoringModifiers {
             case "p":
                 if let selected { model.togglePin(selected) }
+            case "e":
+                if let selected { state.startEditing(selected) }
             case "y":
                 togglePreview()
             case ",":

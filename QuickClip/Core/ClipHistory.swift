@@ -37,6 +37,21 @@ public struct ClipHistory: Sendable {
         trim()
     }
 
+    /// Troca o texto de um item de texto ou link. A formatação original é descartada,
+    /// porque não corresponderia mais ao conteúdo. Texto em branco é ignorado.
+    public mutating func edit(_ id: ClipItem.ID, text: String) {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              items[index].isEditable,
+              items[index].text != text,
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return }
+        items[index].text = text
+        items[index].kind = ClipItem.kind(forText: text)
+        items[index].fingerprint = "\(items[index].kind.rawValue):\(text)"
+        items[index].rtfFile = nil
+        items[index].htmlFile = nil
+    }
+
     public mutating func remove(_ id: ClipItem.ID) {
         items.removeAll { $0.id == id }
     }
@@ -46,10 +61,11 @@ public struct ClipHistory: Sendable {
         items.removeAll { !$0.isPinned }
     }
 
-    /// Fixados primeiro. A busca ignora maiúsculas e acentos.
-    public func search(_ query: String) -> [ClipItem] {
+    /// Fixados primeiro. A busca ignora maiúsculas e acentos; `kind` filtra por tipo.
+    public func search(_ query: String, kind: ClipKind? = nil) -> [ClipItem] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = needle.isEmpty ? items : items.filter {
+        let candidates = kind.map { kind in items.filter { $0.kind == kind } } ?? items
+        let matches = needle.isEmpty ? candidates : candidates.filter {
             $0.text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
                 || $0.sourceApp?.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }

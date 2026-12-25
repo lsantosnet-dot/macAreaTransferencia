@@ -82,11 +82,16 @@ Roteiro manual:
 | ⏎ | Colar |
 | ⇧⏎ | Colar como texto puro |
 | ⌥⏎ | Só copiar |
+| ⇥ ⇧⇥ | Trocar o filtro por tipo |
+| ⌘E | Editar texto ou link |
+| ⌘⏎ / esc | Salvar / cancelar a edição |
 | ⌘P | Fixar / desafixar |
 | ⌘⌫ | Apagar |
 | ⌘Y | Pré-visualização |
 | ⌘, | Ajustes |
 | esc | Fechar |
+
+Também dá para arrastar um item da lista para outro app. Com vários arquivos no mesmo item, só o primeiro é arrastado.
 
 O atalho global (⌃⌘V) pode ser trocado nos Ajustes.
 

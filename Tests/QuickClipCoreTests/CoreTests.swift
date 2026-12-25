@@ -33,6 +33,26 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(history.search("REUNIAO").map(\.text), ["Reunião", "reuniao 2"])
     }
 
+    func testFilterByKind() {
+        var history = ClipHistory()
+        history.add(item("texto"))
+        history.add(ClipItem(kind: .url, text: "https://swift.org"))
+        XCTAssertEqual(history.search("", kind: .url).map(\.text), ["https://swift.org"])
+        XCTAssertEqual(history.search("swift", kind: .text), [])
+    }
+
+    func testEditUpdatesKindAndDropsFormatting() {
+        var history = ClipHistory()
+        history.add(ClipItem(kind: .text, text: "antigo", rtfFile: "a.rtf"))
+        let id = history.items[0].id
+        history.edit(id, text: "   ")
+        XCTAssertEqual(history.items[0].text, "antigo")
+        history.edit(id, text: "https://swift.org")
+        XCTAssertEqual(history.items[0].kind, .url)
+        XCTAssertNil(history.items[0].rtfFile)
+        XCTAssertFalse(history.add(ClipItem(kind: .url, text: "https://swift.org")))
+    }
+
     func testURLDetection() {
         XCTAssertEqual(ClipItem.kind(forText: "https://swift.org/docs"), .url)
         XCTAssertEqual(ClipItem.kind(forText: "mailto:a@b.com"), .url)

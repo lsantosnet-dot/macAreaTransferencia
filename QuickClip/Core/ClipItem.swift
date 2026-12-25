@@ -47,6 +47,10 @@ public struct ClipItem: Identifiable, Codable, Equatable, Sendable {
         [imageFile, rtfFile, htmlFile].compactMap { $0 }
     }
 
+    public var isEditable: Bool {
+        kind == .text || kind == .url
+    }
+
     public var isFormatted: Bool {
         rtfFile != nil || htmlFile != nil
     }

@@ -1,5 +1,24 @@
 import SwiftUI
 
+enum TypeFilter {
+    static let all: [ClipKind?] = [nil, .text, .url, .image, .files]
+
+    static func title(_ kind: ClipKind?) -> String {
+        switch kind {
+        case nil: "Todos"
+        case .text?: "Textos"
+        case .url?: "Links"
+        case .image?: "Imagens"
+        case .files?: "Arquivos"
+        }
+    }
+
+    static func next(after kind: ClipKind?, backwards: Bool) -> ClipKind? {
+        let index = all.firstIndex(of: kind) ?? 0
+        return all[(index + (backwards ? all.count - 1 : 1)) % all.count]
+    }
+}
+
 struct PanelView: View {
     let model: AppModel
     @Bindable var state: PanelState
@@ -9,13 +28,28 @@ struct PanelView: View {
     let close: () -> Void
 
     @FocusState private var searchFocused: Bool
+    @FocusState private var editorFocused: Bool
 
     var body: some View {
-        let items = model.history.search(state.query)
+        Group {
+            if state.editingID == nil {
+                browser
+            } else {
+                editor
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.regularMaterial)
+        .ignoresSafeArea()
+    }
+
+    private var browser: some View {
+        let items = model.history.search(state.query, kind: state.filter)
         let selected = items.indices.contains(state.selection) ? items[state.selection] : nil
 
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             header
+            filterBar
             HStack(spacing: 0) {
                 list(items)
                     .frame(width: model.settings.showPreview ? 380 : nil)
@@ -28,11 +62,48 @@ struct PanelView: View {
             Divider()
             footer(selected: selected, count: model.history.items.count)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.regularMaterial)
-        .ignoresSafeArea()
         .onAppear { searchFocused = true }
         .onChange(of: state.session) { searchFocused = true }
+    }
+
+    private var editor: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Editar item").font(.headline)
+            TextEditor(text: $state.draft)
+                .font(.body)
+                .focused($editorFocused)
+                .padding(6)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            Text("Salvar remove a formatação original do item.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancelar (esc)") { state.stopEditing() }
+                Button("Salvar ⌘⏎") {
+                    if let id = state.editingID { model.edit(id, text: state.draft) }
+                    state.stopEditing()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .disabled(state.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(14)
+        .onAppear { editorFocused = true }
+    }
+
+    private var filterBar: some View {
+        Picker("Filtrar por tipo", selection: $state.filter) {
+            ForEach(TypeFilter.all, id: \.self) { kind in
+                Text(TypeFilter.title(kind)).tag(kind)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+        .help("Filtrar por tipo (⇥ e ⇧⇥)")
     }
 
     private var header: some View {
@@ -62,6 +133,7 @@ struct PanelView: View {
                             isSelected: index == state.selection,
                             store: model.store,
                             paste: { perform(item, .paste) },
+                            edit: item.isEditable ? { state.startEditing(item) } : nil,
                             pin: { model.togglePin(item) },
                             remove: { model.remove(item) }
                         )
@@ -80,7 +152,7 @@ struct PanelView: View {
             }
             .overlay {
                 if items.isEmpty {
-                    Text(state.query.isEmpty ? "Copie algo para começar." : "Nenhum item encontrado.")
+                    Text(model.history.items.isEmpty ? "Copie algo para começar." : "Nenhum item encontrado.")
                         .foregroundStyle(.secondary)
                 }
             }

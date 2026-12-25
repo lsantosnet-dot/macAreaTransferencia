@@ -6,23 +6,35 @@ struct ItemRow: View {
     let isSelected: Bool
     let store: HistoryStore
     let paste: () -> Void
+    /// `nil` para imagens e arquivos.
+    let edit: (() -> Void)?
     let pin: () -> Void
     let remove: () -> Void
 
     var body: some View {
         HStack(spacing: 2) {
-            Button(action: paste) {
-                HStack(spacing: 10) {
-                    icon.frame(width: 34, height: 28)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title).lineLimit(1).truncationMode(.tail)
-                        Text(subtitle).font(.caption).opacity(0.75).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
+            // Não é um Button: no macOS o botão engole o gesto de arrastar.
+            HStack(spacing: 10) {
+                icon.frame(width: 34, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).lineLimit(1).truncationMode(.tail)
+                    Text(subtitle).font(.caption).opacity(0.75).lineLimit(1)
                 }
-                .contentShape(Rectangle())
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: paste)
+            .onDrag { DragProvider.make(for: item, store: store) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { paste() }
+
+            if let edit {
+                Button(action: edit) { Image(systemName: "pencil") }
+                    .help("Editar (⌘E)")
+                    .accessibilityLabel("Editar")
+            }
 
             Button(action: pin) { Image(systemName: item.isPinned ? "star.fill" : "star") }
                 .help(item.isPinned ? "Desafixar (⌘P)" : "Fixar (⌘P)")

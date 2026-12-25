@@ -23,7 +23,8 @@ final class FloatingPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        isMovableByWindowBackground = true
+        // Arrastar o fundo moveria a janela em vez de arrastar o item.
+        isMovableByWindowBackground = false
         animationBehavior = .utilityWindow
     }
 
