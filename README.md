@@ -1,0 +1,111 @@
+# QuickClip
+
+Histórico da área de transferência para macOS 14+, na barra de menus. Uso pessoal.
+
+## Instalar
+
+Requer Xcode 16 ou mais novo.
+
+```bash
+scripts/install.sh
+```
+
+O script compila, copia para `/Applications`, ativa a extensão do Finder, abre o app e reinicia o Finder.
+
+### Assinatura (recomendado)
+
+Sem um time, o app é assinado só localmente e o macOS pode esquecer a permissão de Acessibilidade a cada recompilação.
+Para evitar isso, adicione seu Apple ID (a conta gratuita serve) em Xcode › Settings › Accounts e informe o Team ID:
+
+```bash
+TEAM_ID=XXXXXXXXXX scripts/install.sh
+```
+
+Pelo Xcode: abra `QuickClip.xcodeproj` e, em **Signing & Capabilities**, escolha o mesmo *Team* nos dois targets.
+
+## Checklist de permissões
+
+- [ ] **Extensões do Finder**: Ajustes do Sistema › Geral › Itens de Início e Extensões › Extensões (Finder) › ativar **QuickClip**.
+      Em algumas versões do macOS fica em Privacidade e Segurança › Extensões. O botão *Ativar…* nos Ajustes do app abre a tela certa.
+- [ ] **Acessibilidade**: Ajustes do Sistema › Privacidade e Segurança › Acessibilidade › ativar **QuickClip**.
+- [ ] **Área de transferência**: se o macOS perguntar se o QuickClip pode colar de outros apps, permita sempre.
+
+Se a Acessibilidade aparecer ativada mas o app não colar, remova a entrada e conceda de novo:
+
+```bash
+tccutil reset Accessibility com.lsantosnet.QuickClip
+```
+
+## Testar
+
+Testes da lógica:
+
+```bash
+swift test
+```
+
+Abrir o painel pelo URL Scheme:
+
+```bash
+open quickclip://open
+```
+
+Ver se a extensão está ativa (um `+` no início da linha):
+
+```bash
+pluginkit -m -i com.lsantosnet.QuickClip.FinderSync
+```
+
+Gerar um item no histórico:
+
+```bash
+echo "teste QuickClip" | pbcopy
+```
+
+Roteiro manual:
+
+1. Copie um texto formatado, um link, uma imagem e um arquivo: os quatro aparecem na lista.
+2. No TextEdit, aperte ⌃⌘V e Enter: o item é colado. ⇧Enter cola sem formatação.
+3. Clique com o botão direito na Área de Trabalho e escolha **QuickClip - Histórico**.
+4. Pause a captura, copie algo e retome: o item não entra.
+
+## Atalhos no painel
+
+| Tecla | Ação |
+|---|---|
+| ↑ ↓ | Navegar |
+| ⏎ | Colar |
+| ⇧⏎ | Colar como texto puro |
+| ⌥⏎ | Só copiar |
+| ⌘P | Fixar / desafixar |
+| ⌘⌫ | Apagar |
+| ⌘Y | Pré-visualização |
+| ⌘, | Ajustes |
+| esc | Fechar |
+
+O atalho global (⌃⌘V) pode ser trocado nos Ajustes.
+
+## Estrutura
+
+```
+QuickClip/              app (barra de menus)
+  App/                  inicialização, estado e preferências
+  Core/                 histórico e persistência, sem AppKit (testado por Package.swift)
+  Services/             monitor do clipboard, colagem, atalho global
+  UI/                   painel flutuante, lista, pré-visualização, ajustes
+FinderSyncExtension/    item no botão direito do Finder
+Config/                 Info.plist e entitlements
+Tests/                  testes da lógica
+```
+
+## Decisões de projeto
+
+- **Sem App Group.** A extensão só abre `quickclip://open`; não lê o histórico.
+- **App principal sem Sandbox**, para colar com ⌘V sem restrições. A extensão do Finder é sandboxed, como o sistema exige.
+- **JSON + arquivos** em `~/Library/Application Support/QuickClip`. O histórico não é criptografado.
+- Itens fixados não contam no limite e sobrevivem a "Limpar histórico".
+
+## Limitações
+
+- O item do botão direito aparece no Desktop e no fundo das pastas, não sobre arquivos. Pastas sincronizadas (iCloud Drive e similares) podem não mostrá-lo.
+- O Finder não aceita colar texto nem imagem. Aberto pelo botão direito, o item fica copiado para você colar em outro app.
