@@ -100,7 +100,7 @@ struct PanelView: View {
             if state.needsAccessibility {
                 Button("Para colar automaticamente, libere a Acessibilidade…") {
                     close()
-                    PasteService.requestAccessibility()
+                    PasteService.openPermissionSettings()
                 }
                 .buttonStyle(.link)
                 .font(.caption)

@@ -27,13 +27,18 @@ Pelo Xcode: abra `QuickClip.xcodeproj` e, em **Signing & Capabilities**, escolha
 
 - [ ] **Extensões do Finder**: Ajustes do Sistema › Geral › Itens de Início e Extensões › Extensões (Finder) › ativar **QuickClip**.
       Em algumas versões do macOS fica em Privacidade e Segurança › Extensões. O botão *Ativar…* nos Ajustes do app abre a tela certa.
-- [ ] **Acessibilidade**: Ajustes do Sistema › Privacidade e Segurança › Acessibilidade › ativar **QuickClip**.
+- [ ] **Colar automaticamente**: Ajustes do Sistema › Privacidade e Segurança › ativar **QuickClip** em **Acessibilidade**.
+      Em versões recentes do macOS a seção tem outro nome (controle do dispositivo ou proteção do sistema e dos apps), e a tela de Acessibilidade não lista o app.
 - [ ] **Área de transferência**: se o macOS perguntar se o QuickClip pode colar de outros apps, permita sempre.
 
 Se a Acessibilidade aparecer ativada mas o app não colar, remova a entrada e conceda de novo:
 
 ```bash
 tccutil reset Accessibility com.lsantosnet.QuickClip
+```
+
+```bash
+tccutil reset PostEvent com.lsantosnet.QuickClip
 ```
 
 ## Testar

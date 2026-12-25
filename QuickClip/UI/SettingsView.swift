@@ -58,7 +58,7 @@ struct SettingsView: View {
 
             Section("Permissões") {
                 permission("Acessibilidade", detail: "Necessária para colar com ⌘V.", granted: accessibility) {
-                    PasteService.requestAccessibility()
+                    PasteService.openPermissionSettings()
                 }
                 permission("Extensão do Finder", detail: "Item no botão direito.", granted: finderExtension) {
                     FIFinderSyncController.showExtensionManagementInterface()

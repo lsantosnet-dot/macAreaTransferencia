@@ -7,12 +7,23 @@ enum PasteMode {
 
 @MainActor
 enum PasteService {
-    static var hasAccessibility: Bool { AXIsProcessTrusted() }
+    /// Versões recentes do macOS separam a permissão de enviar teclas da de Acessibilidade.
+    static var hasAccessibility: Bool { AXIsProcessTrusted() || CGPreflightPostEventAccess() }
 
-    /// Mostra o aviso do sistema que leva aos Ajustes de Acessibilidade.
+    /// Pede a permissão. O sistema só mostra o aviso na primeira vez.
     static func requestAccessibility() {
         // Valor de kAXTrustedCheckOptionPrompt, que o Swift 6 não deixa ler diretamente.
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        _ = CGRequestPostEventAccess()
+    }
+
+    /// Para os botões do app: pede a permissão e abre Privacidade e Segurança,
+    /// para que o clique sempre tenha efeito. O nome da seção varia entre versões do macOS.
+    static func openPermissionSettings() {
+        requestAccessibility()
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     static func write(_ item: ClipItem, plainText: Bool, store: HistoryStore) -> Bool {
