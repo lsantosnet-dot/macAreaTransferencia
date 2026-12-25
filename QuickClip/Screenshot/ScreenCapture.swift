@@ -1,3 +1,4 @@
+import Foundation
 @preconcurrency import ScreenCaptureKit
 
 /// Fica fora do MainActor: os objetos do ScreenCaptureKit não são `Sendable`.

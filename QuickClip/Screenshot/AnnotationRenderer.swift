@@ -15,7 +15,6 @@ extension AnnotationColor {
 
 /// Desenha no contexto atual, que deve ter a origem no canto superior esquerdo.
 /// O mesmo código serve para a tela e para a imagem final.
-@MainActor
 enum AnnotationRenderer {
     static func font(width: CGFloat) -> NSFont {
         .boldSystemFont(ofSize: 12 + width * 2)

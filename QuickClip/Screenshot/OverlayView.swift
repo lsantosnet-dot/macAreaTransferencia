@@ -66,7 +66,7 @@ final class OverlayView: NSView, NSTextFieldDelegate {
 
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(rect: selection).addClip()
-        annotations.forEach(AnnotationRenderer.draw)
+        for annotation in annotations { AnnotationRenderer.draw(annotation) }
         if let current { AnnotationRenderer.draw(current) }
         NSGraphicsContext.restoreGraphicsState()
 
@@ -282,7 +282,7 @@ final class OverlayView: NSView, NSTextFieldDelegate {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
         drawBackground()
-        annotations.forEach(AnnotationRenderer.draw)
+        for annotation in annotations { AnnotationRenderer.draw(annotation) }
         NSGraphicsContext.restoreGraphicsState()
 
         guard let image = context.makeImage() else { return nil }

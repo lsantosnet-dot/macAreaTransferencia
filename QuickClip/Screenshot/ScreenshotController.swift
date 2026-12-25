@@ -1,4 +1,5 @@
 import AppKit
+@preconcurrency import CoreGraphics
 import UniformTypeIdentifiers
 
 private final class OverlayPanel: NSPanel {
